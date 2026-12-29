@@ -828,6 +828,16 @@
       ctx.beginPath();
       ctx.arc(0, 0, n.active ? 7 : 4, 0, Math.PI * 2);
       ctx.fill();
+
+      // 3-second hold progress ring in Chamber II
+      if (currentLevelIdx === 1 && n.active && holdTime > 0) {
+        const progress = Math.min(1, holdTime / 3.0);
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, n.r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
+        ctx.stroke();
+      }
       ctx.restore();
     }
   }
