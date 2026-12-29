@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mycelium Collimator</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <header id="hud">
+      <div class="hud-left">
+        <div class="title-badge">
+          <span class="dot"></span>
+          <h1>MYCELIUM COLLIMATOR</h1>
+        </div>
+        <div class="stat-pill">
+          <span class="label">CHAMBER</span>
+          <span id="level-display" class="value">1 / 5</span>
+        </div>
+        <div class="stat-pill">
+          <span class="label">NODES</span>
+          <span id="nodes-display" class="value">0 / 0</span>
+        </div>
+      </div>
+
+      <div class="hud-center" id="level-name">I. First Spore</div>
+
+      <div class="hud-right">
+        <button id="btn-prev" class="hud-btn" title="Previous Chamber">◀</button>
+        <button id="btn-reset" class="hud-btn" title="Reset Optics (R)">Reset</button>
+        <button id="btn-next" class="hud-btn" title="Next Chamber">▶</button>
+        <button id="btn-mute" class="hud-btn" title="Toggle Audio (M)">🔊</button>
+      </div>
+    </header>
+
+    <main id="canvas-wrap">
+      <canvas id="game-canvas"></canvas>
+
+      <div id="win-banner" class="hidden">
+        <div class="win-card">
+          <div class="win-glow"></div>
+          <h2>COLONY NOURISHED</h2>
+          <p id="win-sub">All mycelium nodes are resonating.</p>
+          <button id="btn-continue" class="primary-btn">Next Chamber →</button>
+        </div>
+      </div>
+    </main>
+
+    <footer id="controls-bar">
+      <span><strong>Drag</strong> optic to move</span>
+      <span class="sep">•</span>
+      <span><strong>Scroll / Q &amp; E</strong> on selected optic to rotate</span>
+      <span class="sep">•</span>
+      <span><strong>Click</strong> optic to select</span>
+      <span class="sep">•</span>
+      <span><strong>R</strong> reset</span>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

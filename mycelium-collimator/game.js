@@ -1,0 +1,646 @@
+(() => {
+  const canvas = document.getElementById("game-canvas");
+  const ctx = canvas.getContext("2d");
+
+  const levelDisplay = document.getElementById("level-display");
+  const nodesDisplay = document.getElementById("nodes-display");
+  const levelNameEl = document.getElementById("level-name");
+  const winBanner = document.getElementById("win-banner");
+  const winSub = document.getElementById("win-sub");
+
+  const btnPrev = document.getElementById("btn-prev");
+  const btnNext = document.getElementById("btn-next");
+  const btnReset = document.getElementById("btn-reset");
+  const btnMute = document.getElementById("btn-mute");
+  const btnContinue = document.getElementById("btn-continue");
+
+  // Color wavelengths
+  const COLORS = {
+    cyan: { hex: "#3ef2c8", glow: "rgba(62, 242, 200, 0.55)", label: "Cyan" },
+    amber: { hex: "#ffbe4f", glow: "rgba(255, 190, 79, 0.55)", label: "Amber" },
+    magenta: { hex: "#e95cff", glow: "rgba(233, 92, 255, 0.55)", label: "Magenta" },
+  };
+
+  // Web Audio API simple synth for node activation & win chime
+  let audioCtx = null;
+  let muted = false;
+
+  function playTone(freq, duration = 0.14, type = "sine", vol = 0.08) {
+    if (muted) return;
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  }
+
+  // Levels use normalized coordinates (0..1) so it adapts to any single-screen size
+  const LEVELS = [
+    {
+      name: "I. First Spore",
+      emitters: [{ x: 0.1, y: 0.5, angle: 0, color: "cyan" }],
+      nodes: [{ x: 0.85, y: 0.25, color: "cyan", r: 22 }],
+      obstacles: [{ x: 0.48, y: 0.5, w: 0.04, h: 0.36 }],
+      optics: [
+        { type: "mirror", x: 0.28, y: 0.25, angle: Math.PI * 0.25 },
+        { type: "mirror", x: 0.28, y: 0.72, angle: -Math.PI * 0.25 },
+      ],
+    },
+    {
+      name: "II. Bifurcation",
+      emitters: [{ x: 0.1, y: 0.5, angle: 0, color: "cyan" }],
+      nodes: [
+        { x: 0.86, y: 0.22, color: "cyan", r: 22 },
+        { x: 0.86, y: 0.78, color: "cyan", r: 22 },
+      ],
+      obstacles: [{ x: 0.55, y: 0.5, w: 0.05, h: 0.28 }],
+      optics: [
+        { type: "splitter", x: 0.35, y: 0.5, angle: 0 },
+        { type: "mirror", x: 0.35, y: 0.22, angle: Math.PI * 0.25 },
+        { type: "mirror", x: 0.35, y: 0.78, angle: -Math.PI * 0.25 },
+      ],
+    },
+    {
+      name: "III. Chromatic Shift",
+      emitters: [{ x: 0.1, y: 0.3, angle: 0, color: "cyan" }],
+      nodes: [
+        { x: 0.86, y: 0.3, color: "amber", r: 22 },
+        { x: 0.86, y: 0.72, color: "cyan", r: 22 },
+      ],
+      obstacles: [
+        { x: 0.46, y: 0.18, w: 0.04, h: 0.28 },
+        { x: 0.62, y: 0.62, w: 0.04, h: 0.28 },
+      ],
+      optics: [
+        { type: "splitter", x: 0.3, y: 0.3, angle: 0 },
+        { type: "shifter", x: 0.55, y: 0.3, angle: 0, targetColor: "amber" },
+        { type: "mirror", x: 0.3, y: 0.72, angle: -Math.PI * 0.25 },
+      ],
+    },
+    {
+      name: "IV. Subterranean Maze",
+      emitters: [{ x: 0.08, y: 0.8, angle: 0, color: "cyan" }],
+      nodes: [
+        { x: 0.88, y: 0.2, color: "magenta", r: 22 },
+        { x: 0.88, y: 0.5, color: "amber", r: 22 },
+      ],
+      obstacles: [
+        { x: 0.32, y: 0.55, w: 0.04, h: 0.45 },
+        { x: 0.58, y: 0.32, w: 0.04, h: 0.42 },
+      ],
+      optics: [
+        { type: "mirror", x: 0.2, y: 0.8, angle: -Math.PI * 0.25 },
+        { type: "splitter", x: 0.2, y: 0.2, angle: Math.PI * 0.5 },
+        { type: "shifter", x: 0.45, y: 0.2, angle: 0, targetColor: "magenta" },
+        { type: "mirror", x: 0.45, y: 0.5, angle: Math.PI * 0.25 },
+        { type: "shifter", x: 0.72, y: 0.5, angle: 0, targetColor: "amber" },
+      ],
+    },
+    {
+      name: "V. Resonance Core",
+      emitters: [
+        { x: 0.08, y: 0.25, angle: 0, color: "cyan" },
+        { x: 0.08, y: 0.75, angle: 0, color: "amber" },
+      ],
+      nodes: [
+        { x: 0.88, y: 0.2, color: "amber", r: 22 },
+        { x: 0.88, y: 0.5, color: "magenta", r: 22 },
+        { x: 0.88, y: 0.8, color: "cyan", r: 22 },
+      ],
+      obstacles: [
+        { x: 0.48, y: 0.25, w: 0.04, h: 0.24 },
+        { x: 0.48, y: 0.75, w: 0.04, h: 0.24 },
+      ],
+      optics: [
+        { type: "mirror", x: 0.26, y: 0.25, angle: Math.PI * 0.25 },
+        { type: "mirror", x: 0.26, y: 0.75, angle: -Math.PI * 0.25 },
+        { type: "splitter", x: 0.65, y: 0.5, angle: 0 },
+        { type: "shifter", x: 0.75, y: 0.2, angle: 0, targetColor: "amber" },
+        { type: "shifter", x: 0.75, y: 0.5, angle: 0, targetColor: "magenta" },
+      ],
+    },
+  ];
+
+  let currentLevelIdx = 0;
+  let state = null;
+  let selectedOptic = null;
+  let draggingOptic = null;
+  let dragOffset = { x: 0, y: 0 };
+  let levelWon = false;
+  let particles = [];
+  let time = 0;
+
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width = rect.width * window.devicePixelRatio;
+    canvas.height = rect.height * window.devicePixelRatio;
+    ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+  }
+
+  function loadLevel(idx) {
+    currentLevelIdx = (idx + LEVELS.length) % LEVELS.length;
+    const def = LEVELS[currentLevelIdx];
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+
+    state = {
+      emitters: def.emitters.map((e) => ({ ...e, px: e.x * w, py: e.y * h })),
+      nodes: def.nodes.map((n) => ({
+        ...n,
+        px: n.x * w,
+        py: n.y * h,
+        charge: 0,
+        active: false,
+      })),
+      obstacles: def.obstacles.map((o) => ({
+        px: o.x * w - (o.w * w) / 2,
+        py: o.y * h - (o.h * h) / 2,
+        pw: o.w * w,
+        ph: o.h * h,
+      })),
+      optics: def.optics.map((op, i) => ({
+        id: i,
+        ...op,
+        px: op.x * w,
+        py: op.y * h,
+        radius: 24,
+      })),
+      beams: [],
+    };
+
+    selectedOptic = null;
+    draggingOptic = null;
+    levelWon = false;
+    winBanner.classList.add("hidden");
+    levelDisplay.textContent = `${currentLevelIdx + 1} / ${LEVELS.length}`;
+    levelNameEl.textContent = def.name;
+    updateRays();
+  }
+
+  // Raycasting helpers
+  function intersectSegment(rx, ry, rdx, rdy, x1, y1, x2, y2) {
+    const v1x = rx - x1;
+    const v1y = ry - y1;
+    const v2x = x2 - x1;
+    const v2y = y2 - y1;
+    const v3x = -rdy;
+    const v3y = rdx;
+
+    const dot = v2x * v3x + v2y * v3y;
+    if (Math.abs(dot) < 1e-6) return null;
+
+    const t1 = (v2x * v1y - v2y * v1x) / dot;
+    const t2 = (v1x * v3x + v1y * v3y) / dot;
+
+    if (t1 > 2 && t2 >= 0 && t2 <= 1) {
+      return { t: t1, x: rx + rdx * t1, y: ry + rdy * t1 };
+    }
+    return null;
+  }
+
+  function intersectCircle(rx, ry, rdx, rdy, cx, cy, r) {
+    const fx = rx - cx;
+    const fy = ry - cy;
+    const b = 2 * (fx * rdx + fy * rdy);
+    const c = fx * fx + fy * fy - r * r;
+    let disc = b * b - 4 * c;
+    if (disc < 0) return null;
+    disc = Math.sqrt(disc);
+    const t1 = (-b - disc) / 2;
+    if (t1 > 2) {
+      return { t: t1, x: rx + rdx * t1, y: ry + rdy * t1 };
+    }
+    return null;
+  }
+
+  function traceBeam(x, y, angle, color, depth, beams) {
+    if (depth > 14) return;
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+
+    let closest = { t: 2000, x: x + dx * 2000, y: y + dy * 2000, hit: null };
+
+    // Screen bounds
+    const bounds = [
+      [0, 0, w, 0],
+      [w, 0, w, h],
+      [w, h, 0, h],
+      [0, h, 0, 0],
+    ];
+    for (const [x1, y1, x2, y2] of bounds) {
+      const hit = intersectSegment(x, y, dx, dy, x1, y1, x2, y2);
+      if (hit && hit.t < closest.t) closest = { ...hit, hit: { type: "wall" } };
+    }
+
+    // Obstacles
+    for (const ob of state.obstacles) {
+      const edges = [
+        [ob.px, ob.py, ob.px + ob.pw, ob.py],
+        [ob.px + ob.pw, ob.py, ob.px + ob.pw, ob.py + ob.ph],
+        [ob.px + ob.pw, ob.py + ob.ph, ob.px, ob.py + ob.ph],
+        [ob.px, ob.py + ob.ph, ob.px, ob.py],
+      ];
+      for (const [x1, y1, x2, y2] of edges) {
+        const hit = intersectSegment(x, y, dx, dy, x1, y1, x2, y2);
+        if (hit && hit.t < closest.t) closest = { ...hit, hit: { type: "obstacle" } };
+      }
+    }
+
+    // Nodes
+    for (const node of state.nodes) {
+      const hit = intersectCircle(x, y, dx, dy, node.px, node.py, node.r);
+      if (hit && hit.t < closest.t) closest = { ...hit, hit: { type: "node", obj: node } };
+    }
+
+    // Optics
+    for (const op of state.optics) {
+      const len = 24;
+      const cos = Math.cos(op.angle);
+      const sin = Math.sin(op.angle);
+      const x1 = op.px - cos * len;
+      const y1 = op.py - sin * len;
+      const x2 = op.px + cos * len;
+      const y2 = op.py + sin * len;
+      const hit = intersectSegment(x, y, dx, dy, x1, y1, x2, y2);
+      if (hit && hit.t < closest.t) closest = { ...hit, hit: { type: "optic", obj: op } };
+    }
+
+    beams.push({ x1: x, y1: y, x2: closest.x, y2: closest.y, color });
+
+    if (!closest.hit) return;
+
+    if (closest.hit.type === "node") {
+      const node = closest.hit.obj;
+      if (node.color === color) {
+        node.hitThisFrame = true;
+      }
+      return;
+    }
+
+    if (closest.hit.type === "optic") {
+      const op = closest.hit.obj;
+      if (op.type === "mirror") {
+        const nx = -Math.sin(op.angle);
+        const ny = Math.cos(op.angle);
+        const dot = dx * nx + dy * ny;
+        const rx = dx - 2 * dot * nx;
+        const ry = dy - 2 * dot * ny;
+        traceBeam(closest.x, closest.y, Math.atan2(ry, rx), color, depth + 1, beams);
+      } else if (op.type === "splitter") {
+        // Passes straight through AND reflects 90 deg
+        traceBeam(closest.x, closest.y, angle, color, depth + 1, beams);
+        const nx = -Math.sin(op.angle);
+        const ny = Math.cos(op.angle);
+        const dot = dx * nx + dy * ny;
+        const rx = dx - 2 * dot * nx;
+        const ry = dy - 2 * dot * ny;
+        traceBeam(closest.x, closest.y, Math.atan2(ry, rx), color, depth + 1, beams);
+      } else if (op.type === "shifter") {
+        traceBeam(closest.x, closest.y, angle, op.targetColor, depth + 1, beams);
+      }
+    }
+  }
+
+  function updateRays() {
+    if (!state) return;
+    for (const node of state.nodes) node.hitThisFrame = false;
+
+    const beams = [];
+    for (const em of state.emitters) {
+      traceBeam(em.px, em.py, em.angle, em.color, 0, beams);
+    }
+    state.beams = beams;
+
+    let activeCount = 0;
+    for (const node of state.nodes) {
+      const wasActive = node.active;
+      node.active = !!node.hitThisFrame;
+      if (node.active && !wasActive) {
+        playTone(520 + activeCount * 110, 0.16, "triangle", 0.09);
+      }
+      if (node.active) activeCount++;
+    }
+
+    nodesDisplay.textContent = `${activeCount} / ${state.nodes.length}`;
+
+    if (activeCount === state.nodes.length && state.nodes.length > 0 && !levelWon) {
+      levelWon = true;
+      playTone(660, 0.14, "sine", 0.09);
+      setTimeout(() => playTone(880, 0.24, "sine", 0.1), 110);
+      winSub.textContent =
+        currentLevelIdx === LEVELS.length - 1
+          ? "All subterranean chambers harmonized!"
+          : "All mycelium nodes are resonating.";
+      btnContinue.textContent =
+        currentLevelIdx === LEVELS.length - 1 ? "Replay from Start ↺" : "Next Chamber →";
+      winBanner.classList.remove("hidden");
+    }
+  }
+
+  // Drawing
+  function drawGrid(w, h) {
+    ctx.strokeStyle = "rgba(62, 242, 200, 0.04)";
+    ctx.lineWidth = 1;
+    const step = 40;
+    ctx.beginPath();
+    for (let x = 0; x < w; x += step) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+    }
+    for (let y = 0; y < h; y += step) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+    }
+    ctx.stroke();
+  }
+
+  function drawBeams() {
+    for (const b of state.beams) {
+      const col = COLORS[b.color];
+      ctx.save();
+      ctx.strokeStyle = col.glow;
+      ctx.lineWidth = 8;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(b.x1, b.y1);
+      ctx.lineTo(b.x2, b.y2);
+      ctx.stroke();
+
+      ctx.strokeStyle = col.hex;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(b.x1, b.y1);
+      ctx.lineTo(b.x2, b.y2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Spawn flowing spore particles
+      if (Math.random() < 0.35) {
+        const t = Math.random();
+        particles.push({
+          x: b.x1 + (b.x2 - b.x1) * t,
+          y: b.y1 + (b.y2 - b.y1) * t,
+          vx: (b.x2 - b.x1) * 0.008,
+          vy: (b.y2 - b.y1) * 0.008,
+          life: 1,
+          color: col.hex,
+        });
+      }
+    }
+  }
+
+  function drawParticles() {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life -= 0.03;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = p.life;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawObstacles() {
+    for (const ob of state.obstacles) {
+      ctx.fillStyle = "#101822";
+      ctx.strokeStyle = "rgba(124, 163, 155, 0.25)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(ob.px, ob.py, ob.pw, ob.ph, 6);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  function drawEmitters() {
+    for (const em of state.emitters) {
+      const col = COLORS[em.color];
+      ctx.save();
+      ctx.translate(em.px, em.py);
+      ctx.rotate(em.angle);
+
+      ctx.fillStyle = "#0e1a24";
+      ctx.strokeStyle = col.hex;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = col.hex;
+      ctx.beginPath();
+      ctx.moveTo(10, -6);
+      ctx.lineTo(22, 0);
+      ctx.lineTo(10, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawNodes() {
+    for (const n of state.nodes) {
+      const col = COLORS[n.color];
+      const pulse = n.active ? 1 + Math.sin(time * 0.08) * 0.12 : 1;
+
+      ctx.save();
+      ctx.translate(n.px, n.py);
+      ctx.scale(pulse, pulse);
+
+      if (n.active) {
+        ctx.shadowColor = col.hex;
+        ctx.shadowBlur = 22;
+      }
+
+      ctx.fillStyle = n.active ? col.glow : "rgba(14, 24, 34, 0.9)";
+      ctx.strokeStyle = col.hex;
+      ctx.lineWidth = n.active ? 3 : 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, n.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner spore core
+      ctx.fillStyle = n.active ? "#ffffff" : col.hex;
+      ctx.beginPath();
+      ctx.arc(0, 0, n.active ? 7 : 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawOptics() {
+    for (const op of state.optics) {
+      const isSel = selectedOptic === op;
+      ctx.save();
+      ctx.translate(op.px, op.py);
+
+      // Selection ring
+      if (isSel) {
+        ctx.strokeStyle = "rgba(62, 242, 200, 0.45)";
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, op.radius + 6, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.rotate(op.angle);
+
+      if (op.type === "mirror") {
+        ctx.strokeStyle = "#9efce6";
+        ctx.lineWidth = 5;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-22, 0);
+        ctx.lineTo(22, 0);
+        ctx.stroke();
+      } else if (op.type === "splitter") {
+        ctx.strokeStyle = "#7dd3fc";
+        ctx.lineWidth = 4;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(-22, 0);
+        ctx.lineTo(22, 0);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (op.type === "shifter") {
+        const col = COLORS[op.targetColor];
+        ctx.fillStyle = col.glow;
+        ctx.strokeStyle = col.hex;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(-20, -7, 40, 14, 5);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+  }
+
+  function loop() {
+    time++;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    drawGrid(w, h);
+    if (state) {
+      drawBeams();
+      drawParticles();
+      drawObstacles();
+      drawEmitters();
+      drawNodes();
+      drawOptics();
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  // Input handling
+  function getPointerPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    const pos = getPointerPos(e);
+    let found = null;
+    for (let i = state.optics.length - 1; i >= 0; i--) {
+      const op = state.optics[i];
+      if (Math.hypot(pos.x - op.px, pos.y - op.py) <= op.radius + 6) {
+        found = op;
+        break;
+      }
+    }
+    selectedOptic = found;
+    if (found) {
+      draggingOptic = found;
+      dragOffset.x = pos.x - found.px;
+      dragOffset.y = pos.y - found.py;
+      canvas.style.cursor = "grabbing";
+    }
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    if (!draggingOptic) return;
+    const pos = getPointerPos(e);
+    draggingOptic.px = Math.max(24, Math.min(canvas.clientWidth - 24, pos.x - dragOffset.x));
+    draggingOptic.py = Math.max(24, Math.min(canvas.clientHeight - 24, pos.y - dragOffset.y));
+    updateRays();
+  });
+
+  window.addEventListener("pointerup", () => {
+    draggingOptic = null;
+    canvas.style.cursor = "default";
+  });
+
+  canvas.addEventListener(
+    "wheel",
+    (e) => {
+      if (!selectedOptic) return;
+      e.preventDefault();
+      selectedOptic.angle += (e.deltaY > 0 ? 1 : -1) * (Math.PI / 24);
+      updateRays();
+    },
+    { passive: false }
+  );
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "q" || e.key === "Q") {
+      if (selectedOptic) {
+        selectedOptic.angle -= Math.PI / 24;
+        updateRays();
+      }
+    } else if (e.key === "e" || e.key === "E") {
+      if (selectedOptic) {
+        selectedOptic.angle += Math.PI / 24;
+        updateRays();
+      }
+    } else if (e.key === "r" || e.key === "R") {
+      loadLevel(currentLevelIdx);
+    } else if (e.key === "m" || e.key === "M") {
+      muted = !muted;
+      btnMute.textContent = muted ? "🔇" : "🔊";
+    }
+  });
+
+  btnPrev.addEventListener("click", () => loadLevel(currentLevelIdx - 1));
+  btnNext.addEventListener("click", () => loadLevel(currentLevelIdx + 1));
+  btnReset.addEventListener("click", () => loadLevel(currentLevelIdx));
+  btnContinue.addEventListener("click", () => loadLevel(currentLevelIdx + 1));
+  btnMute.addEventListener("click", () => {
+    muted = !muted;
+    btnMute.textContent = muted ? "🔇" : "🔊";
+  });
+
+  window.addEventListener("resize", () => {
+    resize();
+    loadLevel(currentLevelIdx);
+  });
+
+  resize();
+  loadLevel(0);
+  requestAnimationFrame(loop);
+})();
