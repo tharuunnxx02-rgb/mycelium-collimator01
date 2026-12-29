@@ -137,13 +137,52 @@
   let dragOffset = { x: 0, y: 0 };
   let levelWon = false;
   let particles = [];
+  let bgMushrooms = [];
+  let bgMotes = [];
   let time = 0;
+
+  function initBackground(w, h) {
+    bgMushrooms = [];
+    const count = Math.max(10, Math.floor(w / 75));
+    const palette = ["#3ef2c8", "#38bdf8", "#e95cff", "#ffbe4f"];
+    for (let i = 0; i < count; i++) {
+      const x = (i + 0.5) * (w / count) + (Math.random() - 0.5) * 45;
+      const scale = 0.55 + Math.random() * 0.95;
+      const stemH = (35 + Math.random() * 70) * scale;
+      const capR = (16 + Math.random() * 24) * scale;
+      const y = h - 6 - Math.random() * 22;
+      const color = palette[Math.floor(Math.random() * palette.length)];
+      bgMushrooms.push({
+        x,
+        y,
+        stemH,
+        capR,
+        lean: (Math.random() - 0.5) * 14,
+        color,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+
+    bgMotes = [];
+    for (let i = 0; i < 42; i++) {
+      bgMotes.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: 0.8 + Math.random() * 1.8,
+        vy: -0.12 - Math.random() * 0.25,
+        vx: (Math.random() - 0.5) * 0.15,
+        phase: Math.random() * Math.PI * 2,
+        color: palette[Math.floor(Math.random() * palette.length)],
+      });
+    }
+  }
 
   function resize() {
     const rect = canvas.parentElement.getBoundingClientRect();
     canvas.width = rect.width * window.devicePixelRatio;
     canvas.height = rect.height * window.devicePixelRatio;
     ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+    initBackground(rect.width, rect.height);
   }
 
   function loadLevel(idx) {
@@ -349,6 +388,84 @@
   }
 
   // Drawing
+  function drawBackground(w, h) {
+    // Deep cavern gradient
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+    bgGrad.addColorStop(0, "#04070b");
+    bgGrad.addColorStop(0.65, "#071018");
+    bgGrad.addColorStop(1, "#0b1a22");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Distant cavern floor ridge
+    ctx.fillStyle = "#060d13";
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let x = 0; x <= w; x += 40) {
+      const y = h - 28 - Math.sin(x * 0.008) * 14 - Math.cos(x * 0.02) * 6;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glowing underground mushrooms
+    for (const m of bgMushrooms) {
+      const pulse = 0.72 + Math.sin(time * 0.025 + m.phase) * 0.28;
+      const topX = m.x + m.lean;
+      const topY = m.y - m.stemH;
+
+      // Stem
+      ctx.strokeStyle = "rgba(110, 160, 155, 0.22)";
+      ctx.lineWidth = Math.max(2, m.capR * 0.2);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(m.x, m.y);
+      ctx.quadraticCurveTo(m.x + m.lean * 0.3, m.y - m.stemH * 0.5, topX, topY);
+      ctx.stroke();
+
+      // Cap glow
+      ctx.save();
+      ctx.globalAlpha = 0.18 * pulse;
+      const glow = ctx.createRadialGradient(topX, topY, 2, topX, topY, m.capR * 2.2);
+      glow.addColorStop(0, m.color);
+      glow.addColorStop(1, "transparent");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(topX, topY, m.capR * 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Mushroom cap dome
+      ctx.globalAlpha = 0.36 * pulse;
+      ctx.fillStyle = m.color;
+      ctx.beginPath();
+      ctx.arc(topX, topY, m.capR, Math.PI, 0, false);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Drifting ambient spore motes
+    for (const mote of bgMotes) {
+      mote.x += mote.vx;
+      mote.y += mote.vy;
+      if (mote.y < -10) {
+        mote.y = h + 10;
+        mote.x = Math.random() * w;
+      }
+      if (mote.x < 0) mote.x = w;
+      if (mote.x > w) mote.x = 0;
+
+      const alpha = 0.18 + Math.sin(time * 0.04 + mote.phase) * 0.12;
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = mote.color;
+      ctx.beginPath();
+      ctx.arc(mote.x, mote.y, mote.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
   function drawGrid(w, h) {
     ctx.strokeStyle = "rgba(62, 242, 200, 0.04)";
     ctx.lineWidth = 1;
@@ -545,6 +662,7 @@
     const h = canvas.clientHeight;
     ctx.clearRect(0, 0, w, h);
 
+    drawBackground(w, h);
     drawGrid(w, h);
     if (state) {
       drawBeams();
