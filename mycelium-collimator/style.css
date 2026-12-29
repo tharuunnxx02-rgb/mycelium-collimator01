@@ -132,6 +132,7 @@ html, body {
   cursor: default;
 }
 
+#start-banner,
 #win-banner {
   position: absolute;
   inset: 0;
@@ -144,6 +145,7 @@ html, body {
   transition: opacity 0.25s ease;
 }
 
+#start-banner.hidden,
 #win-banner.hidden {
   pointer-events: none;
   opacity: 0;

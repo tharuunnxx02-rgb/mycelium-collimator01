@@ -6,7 +6,10 @@
   const nodesDisplay = document.getElementById("nodes-display");
   const levelNameEl = document.getElementById("level-name");
   const winBanner = document.getElementById("win-banner");
+  const startBanner = document.getElementById("start-banner");
   const winSub = document.getElementById("win-sub");
+
+  const btnStart = document.getElementById("btn-start");
 
   const btnPrev = document.getElementById("btn-prev");
   const btnNext = document.getElementById("btn-next");
@@ -744,6 +747,11 @@
     }
   });
 
+  btnStart.addEventListener("click", () => {
+    startBanner.classList.add("hidden");
+    loadLevel(0);
+    playTone(440, 0.12, "sine", 0.08);
+  });
   btnPrev.addEventListener("click", () => loadLevel(currentLevelIdx - 1));
   btnNext.addEventListener("click", () => loadLevel(currentLevelIdx + 1));
   btnReset.addEventListener("click", () => loadLevel(currentLevelIdx));
