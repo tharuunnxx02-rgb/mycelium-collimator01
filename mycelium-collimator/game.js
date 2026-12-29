@@ -61,19 +61,23 @@
       optics: [{ type: "collimator", x: 0.36, y: 0.5, angle: -0.2 }],
     },
     {
-      name: "II. Bifurcation",
+      name: "II. Twin Bumpers",
       emitters: [{ x: 0.1, y: 0.5, angle: 0, color: "cyan" }],
       nodes: [
-        { x: 0.86, y: 0.22, color: "cyan", r: 22 },
-        { x: 0.86, y: 0.78, color: "cyan", r: 22 },
+        { x: 0.86, y: 0.22, color: "cyan", r: 22, openAngle: Math.PI },
+        { x: 0.86, y: 0.78, color: "cyan", r: 22, openAngle: Math.PI },
       ],
-      obstacles: [{ x: 0.55, y: 0.5, w: 0.05, h: 0.28 }],
+      obstacles: [{ x: 0.55, y: 0.5, w: 0.05, h: 0.22 }],
+      reflectiveWalls: [
+        { x1: 0.58, y1: 0.14, x2: 0.72, y2: 0.26 },
+        { x1: 0.58, y1: 0.86, x2: 0.72, y2: 0.74 },
+        { x1: 0.44, y1: 0.42, x2: 0.52, y2: 0.58 },
+      ],
       sporeZones: [{ x: 0.65, y: 0.5, r: 0.05 }],
       optics: [
-        { type: "splitter", x: 0.35, y: 0.5, angle: 0 },
-        { type: "collimator", x: 0.52, y: 0.22, angle: 0 },
-        { type: "mirror", x: 0.35, y: 0.22, angle: Math.PI * 0.25 },
-        { type: "mirror", x: 0.35, y: 0.78, angle: -Math.PI * 0.25 },
+        { type: "splitter", x: 0.3, y: 0.5, angle: 0 },
+        { type: "collimator", x: 0.3, y: 0.22, angle: 0 },
+        { type: "mirror", x: 0.3, y: 0.78, angle: -Math.PI * 0.25 },
       ],
     },
     {
