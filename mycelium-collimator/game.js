@@ -138,6 +138,7 @@
   let state = null;
   let selectedOptic = null;
   let draggingOptic = null;
+  let aimingOptic = null;
   let dragOffset = { x: 0, y: 0 };
   let levelWon = false;
   let particles = [];
@@ -672,7 +673,7 @@
       ctx.save();
       ctx.translate(op.px, op.py);
 
-      // Selection ring
+      // Selection ring & mouse-aim handle
       if (isSel) {
         ctx.strokeStyle = "rgba(62, 242, 200, 0.45)";
         ctx.setLineDash([4, 4]);
@@ -681,6 +682,21 @@
         ctx.arc(0, 0, op.radius + 6, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
+
+        // Aim handle extending along op.angle
+        const hx = Math.cos(op.angle) * (op.radius + 14);
+        const hy = Math.sin(op.angle) * (op.radius + 14);
+        ctx.strokeStyle = "rgba(62, 242, 200, 0.7)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(hx, hy);
+        ctx.stroke();
+
+        ctx.fillStyle = "#3ef2c8";
+        ctx.beginPath();
+        ctx.arc(hx, hy, 5.5, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       ctx.rotate(op.angle);
@@ -762,8 +778,22 @@
     return { x: e.clientX - rect.left, y: e.clientY - rect.top };
   }
 
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
   canvas.addEventListener("pointerdown", (e) => {
     const pos = getPointerPos(e);
+
+    // Check if clicking the aim handle of the currently selected optic
+    if (selectedOptic) {
+      const hx = selectedOptic.px + Math.cos(selectedOptic.angle) * (selectedOptic.radius + 14);
+      const hy = selectedOptic.py + Math.sin(selectedOptic.angle) * (selectedOptic.radius + 14);
+      if (Math.hypot(pos.x - hx, pos.y - hy) <= 12) {
+        aimingOptic = selectedOptic;
+        canvas.style.cursor = "crosshair";
+        return;
+      }
+    }
+
     let found = null;
     for (let i = state.optics.length - 1; i >= 0; i--) {
       const op = state.optics[i];
@@ -774,14 +804,27 @@
     }
     selectedOptic = found;
     if (found) {
-      draggingOptic = found;
-      dragOffset.x = pos.x - found.px;
-      dragOffset.y = pos.y - found.py;
-      canvas.style.cursor = "grabbing";
+      if (e.button === 2 || e.shiftKey) {
+        aimingOptic = found;
+        found.angle = Math.atan2(pos.y - found.py, pos.x - found.px);
+        updateRays();
+        canvas.style.cursor = "crosshair";
+      } else {
+        draggingOptic = found;
+        dragOffset.x = pos.x - found.px;
+        dragOffset.y = pos.y - found.py;
+        canvas.style.cursor = "grabbing";
+      }
     }
   });
 
   window.addEventListener("pointermove", (e) => {
+    if (aimingOptic) {
+      const pos = getPointerPos(e);
+      aimingOptic.angle = Math.atan2(pos.y - aimingOptic.py, pos.x - aimingOptic.px);
+      updateRays();
+      return;
+    }
     if (!draggingOptic) return;
     const pos = getPointerPos(e);
     draggingOptic.px = Math.max(24, Math.min(canvas.clientWidth - 24, pos.x - dragOffset.x));
@@ -791,6 +834,7 @@
 
   window.addEventListener("pointerup", () => {
     draggingOptic = null;
+    aimingOptic = null;
     canvas.style.cursor = "default";
   });
 
