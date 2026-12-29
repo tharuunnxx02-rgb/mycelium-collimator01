@@ -68,6 +68,7 @@
       obstacles: [{ x: 0.55, y: 0.5, w: 0.05, h: 0.28 }],
       optics: [
         { type: "splitter", x: 0.35, y: 0.5, angle: 0 },
+        { type: "collimator", x: 0.52, y: 0.22, angle: 0 },
         { type: "mirror", x: 0.35, y: 0.22, angle: Math.PI * 0.25 },
         { type: "mirror", x: 0.35, y: 0.78, angle: -Math.PI * 0.25 },
       ],
@@ -350,6 +351,15 @@
         traceBeam(closest.x, closest.y, Math.atan2(ry, rx), color, depth + 1, beams);
       } else if (op.type === "shifter") {
         traceBeam(closest.x, closest.y, angle, op.targetColor, depth + 1, beams);
+      } else if (op.type === "collimator") {
+        // Fungal collimator node: narrows beam into two tight parallel rays
+        const dirX = Math.cos(op.angle);
+        const dirY = Math.sin(op.angle);
+        const perpX = -dirY;
+        const perpY = dirX;
+        const offset = 7;
+        traceBeam(op.px + perpX * offset, op.py + perpY * offset, op.angle, color, depth + 1, beams);
+        traceBeam(op.px - perpX * offset, op.py - perpY * offset, op.angle, color, depth + 1, beams);
       }
     }
   }
@@ -700,6 +710,25 @@
         ctx.beginPath();
         ctx.roundRect(-20, -7, 40, 14, 5);
         ctx.fill();
+        ctx.stroke();
+      } else if (op.type === "collimator") {
+        // Fungal collimator node: organic bioluminescent lens with parallel focal slits
+        ctx.fillStyle = "rgba(62, 242, 200, 0.16)";
+        ctx.strokeStyle = "#3ef2c8";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 10, 22, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Parallel ray slits
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-6, -7);
+        ctx.lineTo(10, -7);
+        ctx.moveTo(-6, 7);
+        ctx.lineTo(10, 7);
         ctx.stroke();
       }
 
