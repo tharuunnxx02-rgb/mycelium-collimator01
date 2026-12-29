@@ -1065,7 +1065,25 @@
       updateRays();
       return;
     }
-    if (!draggingOptic) return;
+    if (!draggingOptic) {
+      const pos = getPointerPos(e);
+      let cursor = "default";
+      if (selectedOptic) {
+        const hx = selectedOptic.px + Math.cos(selectedOptic.angle) * (selectedOptic.radius + 14);
+        const hy = selectedOptic.py + Math.sin(selectedOptic.angle) * (selectedOptic.radius + 14);
+        if (Math.hypot(pos.x - hx, pos.y - hy) <= 12) cursor = "crosshair";
+      }
+      if (cursor === "default" && state) {
+        for (const op of state.optics) {
+          if (Math.hypot(pos.x - op.px, pos.y - op.py) <= op.radius + 6) {
+            cursor = "grab";
+            break;
+          }
+        }
+      }
+      canvas.style.cursor = cursor;
+      return;
+    }
     const pos = getPointerPos(e);
     draggingOptic.px = Math.max(24, Math.min(canvas.clientWidth - 24, pos.x - dragOffset.x));
     draggingOptic.py = Math.max(24, Math.min(canvas.clientHeight - 24, pos.y - dragOffset.y));
