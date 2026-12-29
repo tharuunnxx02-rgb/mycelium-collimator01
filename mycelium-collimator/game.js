@@ -53,6 +53,7 @@
       emitters: [{ x: 0.1, y: 0.5, angle: 0, color: "cyan" }],
       nodes: [{ x: 0.85, y: 0.25, color: "cyan", r: 22 }],
       obstacles: [{ x: 0.48, y: 0.5, w: 0.04, h: 0.36 }],
+      reflectiveWalls: [{ x1: 0.62, y1: 0.14, x2: 0.74, y2: 0.26 }],
       optics: [
         { type: "mirror", x: 0.28, y: 0.25, angle: Math.PI * 0.25 },
         { type: "mirror", x: 0.28, y: 0.72, angle: -Math.PI * 0.25 },
@@ -84,6 +85,7 @@
         { x: 0.46, y: 0.18, w: 0.04, h: 0.28 },
         { x: 0.62, y: 0.62, w: 0.04, h: 0.28 },
       ],
+      reflectiveWalls: [{ x1: 0.72, y1: 0.86, x2: 0.84, y2: 0.74 }],
       optics: [
         { type: "splitter", x: 0.3, y: 0.3, angle: 0 },
         { type: "shifter", x: 0.55, y: 0.3, angle: 0, targetColor: "amber" },
@@ -211,6 +213,12 @@
         pw: o.w * w,
         ph: o.h * h,
       })),
+      reflectiveWalls: (def.reflectiveWalls || []).map((rw) => ({
+        x1: rw.x1 * w,
+        y1: rw.y1 * h,
+        x2: rw.x2 * w,
+        y2: rw.y2 * h,
+      })),
       optics: def.optics.map((op, i) => ({
         id: i,
         ...op,
@@ -301,6 +309,12 @@
       }
     }
 
+    // Reflective angled walls
+    for (const rw of state.reflectiveWalls) {
+      const hit = intersectSegment(x, y, dx, dy, rw.x1, rw.y1, rw.x2, rw.y2);
+      if (hit && hit.t < closest.t) closest = { ...hit, hit: { type: "reflectiveWall", obj: rw } };
+    }
+
     // Nodes
     for (const node of state.nodes) {
       const hit = intersectCircle(x, y, dx, dy, node.px, node.py, node.r);
@@ -329,6 +343,20 @@
       if (node.color === color) {
         node.hitThisFrame = true;
       }
+      return;
+    }
+
+    if (closest.hit.type === "reflectiveWall") {
+      const rw = closest.hit.obj;
+      const wx = rw.x2 - rw.x1;
+      const wy = rw.y2 - rw.y1;
+      const len = Math.hypot(wx, wy) || 1;
+      const nx = -wy / len;
+      const ny = wx / len;
+      const dot = dx * nx + dy * ny;
+      const rx = dx - 2 * dot * nx;
+      const ry = dy - 2 * dot * ny;
+      traceBeam(closest.x, closest.y, Math.atan2(ry, rx), color, depth + 1, beams);
       return;
     }
 
@@ -585,6 +613,27 @@
     }
   }
 
+  function drawReflectiveWalls() {
+    for (const rw of state.reflectiveWalls) {
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "rgba(125, 211, 252, 0.3)";
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(rw.x1, rw.y1);
+      ctx.lineTo(rw.x2, rw.y2);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#bae6fd";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(rw.x1, rw.y1);
+      ctx.lineTo(rw.x2, rw.y2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   function drawEmitters() {
     for (const em of state.emitters) {
       const col = COLORS[em.color];
@@ -787,6 +836,7 @@
       drawBeams();
       drawParticles();
       drawObstacles();
+      drawReflectiveWalls();
       drawEmitters();
       drawNodes();
       drawOptics();
