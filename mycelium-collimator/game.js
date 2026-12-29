@@ -49,15 +49,12 @@
   // Levels use normalized coordinates (0..1) so it adapts to any single-screen size
   const LEVELS = [
     {
-      name: "I. First Spore",
-      emitters: [{ x: 0.1, y: 0.5, angle: 0, color: "cyan" }],
-      nodes: [{ x: 0.85, y: 0.25, color: "cyan", r: 22 }],
-      obstacles: [{ x: 0.48, y: 0.5, w: 0.04, h: 0.36 }],
-      reflectiveWalls: [{ x1: 0.62, y1: 0.14, x2: 0.74, y2: 0.26 }],
-      optics: [
-        { type: "mirror", x: 0.28, y: 0.25, angle: Math.PI * 0.25 },
-        { type: "mirror", x: 0.28, y: 0.72, angle: -Math.PI * 0.25 },
-      ],
+      name: "I. Tutorial Chamber",
+      emitters: [{ x: 0.12, y: 0.5, angle: 0, color: "cyan" }],
+      nodes: [{ x: 0.84, y: 0.52, color: "cyan", r: 24, openAngle: Math.PI }],
+      obstacles: [],
+      reflectiveWalls: [{ x1: 0.62, y1: 0.18, x2: 0.76, y2: 0.32 }],
+      optics: [{ type: "collimator", x: 0.36, y: 0.5, angle: -0.2 }],
     },
     {
       name: "II. Bifurcation",
