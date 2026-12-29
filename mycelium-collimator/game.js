@@ -4,6 +4,7 @@
 
   const levelDisplay = document.getElementById("level-display");
   const nodesDisplay = document.getElementById("nodes-display");
+  const scoreDisplay = document.getElementById("score-display");
   const levelNameEl = document.getElementById("level-name");
   const winBanner = document.getElementById("win-banner");
   const startBanner = document.getElementById("start-banner");
@@ -136,6 +137,7 @@
   ];
 
   let currentLevelIdx = 0;
+  let score = 0;
   let state = null;
   let selectedOptic = null;
   let draggingOptic = null;
@@ -205,6 +207,7 @@
         py: n.y * h,
         charge: 0,
         active: false,
+        scored: false,
       })),
       obstacles: def.obstacles.map((o) => ({
         px: o.x * w - (o.w * w) / 2,
@@ -424,6 +427,11 @@
       const wasActive = node.active;
       node.active = !!node.hitThisFrame;
       if (node.active && !wasActive) {
+        if (!node.scored) {
+          node.scored = true;
+          score += 100;
+          scoreDisplay.textContent = score;
+        }
         playTone(520 + activeCount * 110, 0.16, "triangle", 0.09);
       }
       if (node.active) activeCount++;
