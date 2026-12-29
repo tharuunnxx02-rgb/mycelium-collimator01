@@ -73,7 +73,7 @@
         { x1: 0.58, y1: 0.86, x2: 0.72, y2: 0.74 },
         { x1: 0.44, y1: 0.42, x2: 0.52, y2: 0.58 },
       ],
-      sporeZones: [{ x: 0.65, y: 0.5, r: 0.05 }],
+      sporeZones: [{ x: 0.65, y: 0.5, r: 0.05, vx: 0.35, vy: 0.45 }],
       optics: [
         { type: "splitter", x: 0.3, y: 0.5, angle: 0 },
         { type: "collimator", x: 0.3, y: 0.22, angle: 0 },
@@ -146,6 +146,7 @@
   let currentLevelIdx = 0;
   let score = 0;
   let timeLeft = 60;
+  let holdTime = 0;
   let lastTick = performance.now();
   let gameStarted = false;
   let gameOver = false;
@@ -236,6 +237,8 @@
         px: sz.x * w,
         py: sz.y * h,
         r: sz.r * Math.min(w, h),
+        vx: sz.vx || 0,
+        vy: sz.vy || 0,
       })),
       optics: def.optics.map((op, i) => ({
         id: i,
@@ -252,6 +255,7 @@
     aimingOptic = null;
     levelWon = false;
     gameOver = false;
+    holdTime = 0;
     timeLeft = 60;
     lastTick = performance.now();
     timerDisplay.textContent = "60s";
@@ -429,6 +433,20 @@
     }
   }
 
+  function triggerLevelWin() {
+    if (levelWon) return;
+    levelWon = true;
+    playTone(660, 0.14, "sine", 0.09);
+    setTimeout(() => playTone(880, 0.24, "sine", 0.1), 110);
+    winSub.textContent =
+      currentLevelIdx === LEVELS.length - 1
+        ? "All subterranean chambers harmonized!"
+        : "All mycelium nodes are resonating.";
+    btnContinue.textContent =
+      currentLevelIdx === LEVELS.length - 1 ? "Replay from Start ↺" : "Next Chamber →";
+    winBanner.classList.remove("hidden");
+  }
+
   function updateRays() {
     if (!state) return;
     for (const node of state.nodes) node.hitThisFrame = false;
@@ -457,16 +475,11 @@
     nodesDisplay.textContent = `${activeCount} / ${state.nodes.length}`;
 
     if (activeCount === state.nodes.length && state.nodes.length > 0 && !levelWon) {
-      levelWon = true;
-      playTone(660, 0.14, "sine", 0.09);
-      setTimeout(() => playTone(880, 0.24, "sine", 0.1), 110);
-      winSub.textContent =
-        currentLevelIdx === LEVELS.length - 1
-          ? "All subterranean chambers harmonized!"
-          : "All mycelium nodes are resonating.";
-      btnContinue.textContent =
-        currentLevelIdx === LEVELS.length - 1 ? "Replay from Start ↺" : "Next Chamber →";
-      winBanner.classList.remove("hidden");
+      if (currentLevelIdx !== 1) {
+        triggerLevelWin();
+      }
+    } else if (currentLevelIdx === 1) {
+      holdTime = 0;
     }
   }
 
@@ -937,6 +950,36 @@
       if (timeLeft <= 0) {
         gameOver = true;
         gameoverBanner.classList.remove("hidden");
+      }
+    }
+
+    // Move drifting spore zones slowly across the room
+    if (state && state.sporeZones.length > 0 && !levelWon && !gameOver) {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      let moved = false;
+      for (const sz of state.sporeZones) {
+        if (sz.vx || sz.vy) {
+          sz.px += sz.vx;
+          sz.py += sz.vy;
+          if (sz.px < w * 0.2 || sz.px > w * 0.8) sz.vx *= -1;
+          if (sz.py < h * 0.15 || sz.py > h * 0.85) sz.vy *= -1;
+          moved = true;
+        }
+      }
+      if (moved) updateRays();
+    }
+
+    // Level 2: require both targets to stay active for 3 seconds
+    if (currentLevelIdx === 1 && state && !levelWon && !gameOver) {
+      const allActive = state.nodes.length > 0 && state.nodes.every((n) => n.active);
+      if (allActive) {
+        holdTime += dt;
+        if (holdTime >= 3.0) {
+          triggerLevelWin();
+        }
+      } else {
+        holdTime = 0;
       }
     }
 
