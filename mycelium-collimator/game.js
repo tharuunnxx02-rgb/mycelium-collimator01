@@ -500,20 +500,43 @@
     for (const b of state.beams) {
       const col = COLORS[b.color];
       ctx.save();
-      ctx.strokeStyle = col.glow;
-      ctx.lineWidth = 8;
       ctx.lineCap = "round";
+
+      // Wide outer bioluminescent glow
+      ctx.strokeStyle = col.glow;
+      ctx.lineWidth = 12;
       ctx.beginPath();
       ctx.moveTo(b.x1, b.y1);
       ctx.lineTo(b.x2, b.y2);
       ctx.stroke();
 
+      // Main colored beam
       ctx.strokeStyle = col.hex;
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
       ctx.moveTo(b.x1, b.y1);
       ctx.lineTo(b.x2, b.y2);
       ctx.stroke();
+
+      // Crisp inner filament
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(b.x1, b.y1);
+      ctx.lineTo(b.x2, b.y2);
+      ctx.stroke();
+
+      // Animated traveling energy pulses along the beam
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([8, 22]);
+      ctx.lineDashOffset = -time * 2.4;
+      ctx.beginPath();
+      ctx.moveTo(b.x1, b.y1);
+      ctx.lineTo(b.x2, b.y2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
       ctx.restore();
 
       // Spawn flowing spore particles
