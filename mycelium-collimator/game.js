@@ -965,6 +965,7 @@
       timerDisplay.textContent = `${Math.ceil(timeLeft)}s`;
       if (timeLeft <= 0) {
         gameOver = true;
+        playTone(180, 0.3, "sawtooth", 0.06);
         gameoverBanner.classList.remove("hidden");
       }
     }
