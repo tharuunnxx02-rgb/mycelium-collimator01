@@ -133,7 +133,8 @@ html, body {
 }
 
 #start-banner,
-#win-banner {
+#win-banner,
+#gameover-banner {
   position: absolute;
   inset: 0;
   display: flex;
@@ -146,7 +147,8 @@ html, body {
 }
 
 #start-banner.hidden,
-#win-banner.hidden {
+#win-banner.hidden,
+#gameover-banner.hidden {
   pointer-events: none;
   opacity: 0;
 }

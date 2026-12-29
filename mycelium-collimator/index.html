@@ -26,6 +26,10 @@
           <span class="label">SCORE</span>
           <span id="score-display" class="value">0</span>
         </div>
+        <div class="stat-pill">
+          <span class="label">TIME</span>
+          <span id="timer-display" class="value">60s</span>
+        </div>
       </div>
 
       <div class="hud-center" id="level-name">I. First Spore</div>
@@ -55,6 +59,14 @@
           <h2>COLONY NOURISHED</h2>
           <p id="win-sub">All mycelium nodes are resonating.</p>
           <button id="btn-continue" class="primary-btn">Next Chamber →</button>
+        </div>
+      </div>
+
+      <div id="gameover-banner" class="hidden">
+        <div class="win-card">
+          <h2>COLONY WITHERED</h2>
+          <p>Time ran out before all mycelium nodes were nourished.</p>
+          <button id="btn-retry" class="primary-btn">Retry Chamber ↺</button>
         </div>
       </div>
     </main>

@@ -5,12 +5,15 @@
   const levelDisplay = document.getElementById("level-display");
   const nodesDisplay = document.getElementById("nodes-display");
   const scoreDisplay = document.getElementById("score-display");
+  const timerDisplay = document.getElementById("timer-display");
   const levelNameEl = document.getElementById("level-name");
   const winBanner = document.getElementById("win-banner");
+  const gameoverBanner = document.getElementById("gameover-banner");
   const startBanner = document.getElementById("start-banner");
   const winSub = document.getElementById("win-sub");
 
   const btnStart = document.getElementById("btn-start");
+  const btnRetry = document.getElementById("btn-retry");
 
   const btnPrev = document.getElementById("btn-prev");
   const btnNext = document.getElementById("btn-next");
@@ -138,6 +141,10 @@
 
   let currentLevelIdx = 0;
   let score = 0;
+  let timeLeft = 60;
+  let lastTick = performance.now();
+  let gameStarted = false;
+  let gameOver = false;
   let state = null;
   let selectedOptic = null;
   let draggingOptic = null;
@@ -238,8 +245,14 @@
 
     selectedOptic = null;
     draggingOptic = null;
+    aimingOptic = null;
     levelWon = false;
+    gameOver = false;
+    timeLeft = 60;
+    lastTick = performance.now();
+    timerDisplay.textContent = "60s";
     winBanner.classList.add("hidden");
+    gameoverBanner.classList.add("hidden");
     levelDisplay.textContent = `${currentLevelIdx + 1} / ${LEVELS.length}`;
     levelNameEl.textContent = def.name;
     updateRays();
@@ -910,6 +923,19 @@
   }
 
   function loop() {
+    const now = performance.now();
+    const dt = (now - lastTick) / 1000;
+    lastTick = now;
+
+    if (gameStarted && !levelWon && !gameOver) {
+      timeLeft = Math.max(0, timeLeft - dt);
+      timerDisplay.textContent = `${Math.ceil(timeLeft)}s`;
+      if (timeLeft <= 0) {
+        gameOver = true;
+        gameoverBanner.classList.remove("hidden");
+      }
+    }
+
     time++;
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
@@ -1030,9 +1056,11 @@
 
   btnStart.addEventListener("click", () => {
     startBanner.classList.add("hidden");
+    gameStarted = true;
     loadLevel(0);
     playTone(440, 0.12, "sine", 0.08);
   });
+  btnRetry.addEventListener("click", () => loadLevel(currentLevelIdx));
   btnPrev.addEventListener("click", () => loadLevel(currentLevelIdx - 1));
   btnNext.addEventListener("click", () => loadLevel(currentLevelIdx + 1));
   btnReset.addEventListener("click", () => loadLevel(currentLevelIdx));
