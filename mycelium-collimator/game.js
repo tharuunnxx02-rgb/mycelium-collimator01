@@ -554,26 +554,74 @@
   function drawEmitters() {
     for (const em of state.emitters) {
       const col = COLORS[em.color];
+      const pulse = 1 + Math.sin(time * 0.08) * 0.14;
+
       ctx.save();
       ctx.translate(em.px, em.py);
+
+      // Outer glowing aura
+      const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, 42 * pulse);
+      aura.addColorStop(0, col.glow);
+      aura.addColorStop(1, "transparent");
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, 0, 42 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotating collimator ring
+      ctx.save();
+      ctx.rotate(time * 0.025);
+      ctx.strokeStyle = col.hex;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
       ctx.rotate(em.angle);
 
-      ctx.fillStyle = "#0e1a24";
+      // Emitter housing
+      ctx.shadowColor = col.hex;
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = "#0b1620";
       ctx.strokeStyle = col.hex;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.arc(0, 0, 17, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
+      // Glowing core & nozzle
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(0, 0, 5.5 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.fillStyle = col.hex;
       ctx.beginPath();
-      ctx.moveTo(10, -6);
-      ctx.lineTo(22, 0);
-      ctx.lineTo(10, 6);
+      ctx.moveTo(11, -6);
+      ctx.lineTo(24, 0);
+      ctx.lineTo(11, 6);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
+
+      // Emit fictional particle bursts from the source nozzle
+      if (Math.random() < 0.65) {
+        const spread = (Math.random() - 0.5) * 0.16;
+        const speed = 2.2 + Math.random() * 2.0;
+        const a = em.angle + spread;
+        particles.push({
+          x: em.px + Math.cos(em.angle) * 22,
+          y: em.py + Math.sin(em.angle) * 22,
+          vx: Math.cos(a) * speed,
+          vy: Math.sin(a) * speed,
+          life: 1,
+          color: Math.random() < 0.3 ? "#ffffff" : col.hex,
+        });
+      }
     }
   }
 
