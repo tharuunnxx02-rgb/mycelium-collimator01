@@ -67,6 +67,7 @@
         { x: 0.86, y: 0.78, color: "cyan", r: 22 },
       ],
       obstacles: [{ x: 0.55, y: 0.5, w: 0.05, h: 0.28 }],
+      sporeZones: [{ x: 0.65, y: 0.5, r: 0.05 }],
       optics: [
         { type: "splitter", x: 0.35, y: 0.5, angle: 0 },
         { type: "collimator", x: 0.52, y: 0.22, angle: 0 },
@@ -103,6 +104,7 @@
         { x: 0.32, y: 0.55, w: 0.04, h: 0.45 },
         { x: 0.58, y: 0.32, w: 0.04, h: 0.42 },
       ],
+      sporeZones: [{ x: 0.72, y: 0.35, r: 0.055 }],
       optics: [
         { type: "mirror", x: 0.2, y: 0.8, angle: -Math.PI * 0.25 },
         { type: "splitter", x: 0.2, y: 0.2, angle: Math.PI * 0.5 },
@@ -219,6 +221,11 @@
         x2: rw.x2 * w,
         y2: rw.y2 * h,
       })),
+      sporeZones: (def.sporeZones || []).map((sz) => ({
+        px: sz.x * w,
+        py: sz.y * h,
+        r: sz.r * Math.min(w, h),
+      })),
       optics: def.optics.map((op, i) => ({
         id: i,
         ...op,
@@ -313,6 +320,12 @@
     for (const rw of state.reflectiveWalls) {
       const hit = intersectSegment(x, y, dx, dy, rw.x1, rw.y1, rw.x2, rw.y2);
       if (hit && hit.t < closest.t) closest = { ...hit, hit: { type: "reflectiveWall", obj: rw } };
+    }
+
+    // Glowing spore zones (absorb beams on touch)
+    for (const sz of state.sporeZones) {
+      const hit = intersectCircle(x, y, dx, dy, sz.px, sz.py, sz.r);
+      if (hit && hit.t < closest.t) closest = { ...hit, hit: { type: "sporeZone" } };
     }
 
     // Nodes
@@ -619,6 +632,32 @@
     }
   }
 
+  function drawSporeZones() {
+    for (const sz of state.sporeZones) {
+      const pulse = 1 + Math.sin(time * 0.05) * 0.08;
+      ctx.save();
+      ctx.translate(sz.px, sz.py);
+
+      const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, sz.r * 1.4 * pulse);
+      grad.addColorStop(0, "rgba(168, 85, 247, 0.45)");
+      grad.addColorStop(0.65, "rgba(168, 85, 247, 0.16)");
+      grad.addColorStop(1, "transparent");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, sz.r * 1.4 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(192, 132, 252, 0.55)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath();
+      ctx.arc(0, 0, sz.r * pulse, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+  }
+
   function drawReflectiveWalls() {
     for (const rw of state.reflectiveWalls) {
       ctx.save();
@@ -849,6 +888,7 @@
       drawBeams();
       drawParticles();
       drawObstacles();
+      drawSporeZones();
       drawReflectiveWalls();
       drawEmitters();
       drawNodes();
