@@ -15,8 +15,6 @@
   const btnStart = document.getElementById("btn-start");
   const btnRetry = document.getElementById("btn-retry");
 
-  const btnPrev = document.getElementById("btn-prev");
-  const btnNext = document.getElementById("btn-next");
   const btnReset = document.getElementById("btn-reset");
   const btnMute = document.getElementById("btn-mute");
   const btnContinue = document.getElementById("btn-continue");
@@ -50,15 +48,14 @@
     osc.stop(audioCtx.currentTime + duration);
   }
 
-  // Levels use normalized coordinates (0..1) so it adapts to any single-screen size
+  // Levels use normalized coordinates (0..1) so they adapt to any single-screen size.
   const LEVELS = [
     {
       name: "I. Tutorial Chamber",
       emitters: [{ x: 0.12, y: 0.5, angle: 0, color: "cyan" }],
       nodes: [{ x: 0.84, y: 0.52, color: "cyan", r: 24, openAngle: Math.PI }],
       obstacles: [],
-      reflectiveWalls: [{ x1: 0.62, y1: 0.18, x2: 0.76, y2: 0.32 }],
-      optics: [{ type: "collimator", x: 0.36, y: 0.5, angle: -0.2 }],
+      optics: [{ type: "collimator", x: 0.36, y: 0.5, angle: -0.55 }],
     },
     {
       name: "II. Twin Bumpers",
@@ -68,16 +65,10 @@
         { x: 0.86, y: 0.78, color: "cyan", r: 22, openAngle: Math.PI },
       ],
       obstacles: [{ x: 0.55, y: 0.5, w: 0.05, h: 0.22 }],
-      reflectiveWalls: [
-        { x1: 0.58, y1: 0.14, x2: 0.72, y2: 0.26 },
-        { x1: 0.58, y1: 0.86, x2: 0.72, y2: 0.74 },
-        { x1: 0.44, y1: 0.42, x2: 0.52, y2: 0.58 },
-      ],
-      sporeZones: [{ x: 0.65, y: 0.5, r: 0.05, vx: 0.35, vy: 0.45 }],
       optics: [
-        { type: "splitter", x: 0.3, y: 0.5, angle: 0 },
-        { type: "collimator", x: 0.3, y: 0.22, angle: 0 },
-        { type: "mirror", x: 0.3, y: 0.78, angle: -Math.PI * 0.25 },
+        { type: "splitter", x: 0.3, y: 0.68, angle: 0 },
+        { type: "mirror", x: 0.3, y: 0.22, angle: -Math.PI * 0.25 },
+        { type: "mirror", x: 0.3, y: 0.78, angle: Math.PI * 0.25 },
       ],
     },
     {
@@ -87,15 +78,10 @@
         { x: 0.86, y: 0.3, color: "amber", r: 22 },
         { x: 0.86, y: 0.72, color: "cyan", r: 22 },
       ],
-      obstacles: [
-        { x: 0.46, y: 0.18, w: 0.04, h: 0.28 },
-        { x: 0.62, y: 0.62, w: 0.04, h: 0.28 },
-      ],
-      reflectiveWalls: [{ x1: 0.72, y1: 0.86, x2: 0.84, y2: 0.74 }],
       optics: [
-        { type: "splitter", x: 0.3, y: 0.3, angle: 0 },
+        { type: "splitter", x: 0.3, y: 0.42, angle: 0 },
         { type: "shifter", x: 0.55, y: 0.3, angle: 0, targetColor: "amber" },
-        { type: "mirror", x: 0.3, y: 0.72, angle: -Math.PI * 0.25 },
+        { type: "mirror", x: 0.3, y: 0.72, angle: Math.PI * 0.25 },
       ],
     },
     {
@@ -105,40 +91,38 @@
         { x: 0.88, y: 0.2, color: "magenta", r: 22 },
         { x: 0.88, y: 0.5, color: "amber", r: 22 },
       ],
-      obstacles: [
-        { x: 0.32, y: 0.55, w: 0.04, h: 0.45 },
-        { x: 0.58, y: 0.32, w: 0.04, h: 0.42 },
-      ],
-      sporeZones: [{ x: 0.72, y: 0.35, r: 0.055 }],
       optics: [
-        { type: "mirror", x: 0.2, y: 0.8, angle: -Math.PI * 0.25 },
-        { type: "splitter", x: 0.2, y: 0.2, angle: Math.PI * 0.5 },
+        { type: "splitter", x: 0.2, y: 0.68, angle: 0 },
+        { type: "mirror", x: 0.2, y: 0.2, angle: -Math.PI * 0.25 },
         { type: "shifter", x: 0.45, y: 0.2, angle: 0, targetColor: "magenta" },
-        { type: "mirror", x: 0.45, y: 0.5, angle: Math.PI * 0.25 },
+        { type: "mirror", x: 0.45, y: 0.8, angle: -Math.PI * 0.25 },
+        { type: "mirror", x: 0.45, y: 0.5, angle: -Math.PI * 0.25 },
         { type: "shifter", x: 0.72, y: 0.5, angle: 0, targetColor: "amber" },
       ],
     },
     {
       name: "V. Resonance Core",
       emitters: [
-        { x: 0.08, y: 0.25, angle: 0, color: "cyan" },
-        { x: 0.08, y: 0.75, angle: 0, color: "amber" },
+        { x: 0.08, y: 0.2, angle: 0, color: "cyan" },
+        { x: 0.08, y: 0.8, angle: 0, color: "amber" },
       ],
       nodes: [
         { x: 0.88, y: 0.2, color: "amber", r: 22 },
         { x: 0.88, y: 0.5, color: "magenta", r: 22 },
         { x: 0.88, y: 0.8, color: "cyan", r: 22 },
       ],
-      obstacles: [
-        { x: 0.48, y: 0.25, w: 0.04, h: 0.24 },
-        { x: 0.48, y: 0.75, w: 0.04, h: 0.24 },
-      ],
       optics: [
-        { type: "mirror", x: 0.26, y: 0.25, angle: Math.PI * 0.25 },
-        { type: "mirror", x: 0.26, y: 0.75, angle: -Math.PI * 0.25 },
-        { type: "splitter", x: 0.65, y: 0.5, angle: 0 },
+        { type: "splitter", x: 0.26, y: 0.65, angle: 0 },
+        { type: "splitter", x: 0.26, y: 0.35, angle: 0 },
+        { type: "mirror", x: 0.26, y: 0.45, angle: Math.PI * 0.25 },
+        { type: "mirror", x: 0.26, y: 0.55, angle: -Math.PI * 0.25 },
+        { type: "mirror", x: 0.45, y: 0.45, angle: Math.PI * 0.25 },
+        { type: "mirror", x: 0.45, y: 0.5, angle: Math.PI * 0.25 },
+        { type: "mirror", x: 0.55, y: 0.55, angle: -Math.PI * 0.25 },
+        { type: "mirror", x: 0.55, y: 0.5, angle: -Math.PI * 0.25 },
+        { type: "shifter", x: 0.65, y: 0.5, angle: 0, targetColor: "magenta" },
         { type: "shifter", x: 0.75, y: 0.2, angle: 0, targetColor: "amber" },
-        { type: "shifter", x: 0.75, y: 0.5, angle: 0, targetColor: "magenta" },
+        { type: "shifter", x: 0.75, y: 0.8, angle: 0, targetColor: "cyan" },
       ],
     },
   ];
@@ -156,6 +140,7 @@
   let aimingOptic = null;
   let dragOffset = { x: 0, y: 0 };
   let levelWon = false;
+  const scoredNodes = new Set();
   let particles = [];
   let bgMushrooms = [];
   let bgMotes = [];
@@ -213,15 +198,15 @@
 
     state = {
       emitters: def.emitters.map((e) => ({ ...e, px: e.x * w, py: e.y * h })),
-      nodes: def.nodes.map((n) => ({
+      nodes: def.nodes.map((n, i) => ({
         ...n,
         px: n.x * w,
         py: n.y * h,
         charge: 0,
         active: false,
-        scored: false,
+        scored: scoredNodes.has(`${currentLevelIdx}:${i}`),
       })),
-      obstacles: def.obstacles.map((o) => ({
+      obstacles: (def.obstacles || []).map((o) => ({
         px: o.x * w - (o.w * w) / 2,
         py: o.y * h - (o.h * h) / 2,
         pw: o.w * w,
@@ -255,6 +240,7 @@
     aimingOptic = null;
     levelWon = false;
     gameOver = false;
+    particles = [];
     holdTime = 0;
     timeLeft = 60;
     lastTick = performance.now();
@@ -355,16 +341,11 @@
       if (hit && hit.t < closest.t) closest = { ...hit, hit: { type: "node", obj: node } };
     }
 
-    // Optics
+    // Optics are point-like interaction surfaces. A beam may hit any optic
+    // within its radius, so angle controls facing/reflection rather than
+    // accidentally making a beam parallel to a hit line.
     for (const op of state.optics) {
-      const len = 24;
-      const cos = Math.cos(op.angle);
-      const sin = Math.sin(op.angle);
-      const x1 = op.px - cos * len;
-      const y1 = op.py - sin * len;
-      const x2 = op.px + cos * len;
-      const y2 = op.py + sin * len;
-      const hit = intersectSegment(x, y, dx, dy, x1, y1, x2, y2);
+      const hit = intersectCircle(x, y, dx, dy, op.px, op.py, op.radius);
       if (hit && hit.t < closest.t) closest = { ...hit, hit: { type: "optic", obj: op } };
     }
 
@@ -380,7 +361,7 @@
       if (diff > Math.PI) diff = Math.PI * 2 - diff;
       const throughOpening = diff <= Math.PI * 0.32;
 
-      if (node.color === color && bouncedOffBumper && throughOpening) {
+      if (node.color === color && throughOpening) {
         node.hitThisFrame = true;
       }
       return;
@@ -410,14 +391,10 @@
         const ry = dy - 2 * dot * ny;
         traceBeam(closest.x, closest.y, Math.atan2(ry, rx), color, depth + 1, beams, bouncedOffBumper);
       } else if (op.type === "splitter") {
-        // Passes straight through AND reflects 90 deg
+        // A three-way splitter passes straight and sends two 90-degree branches.
         traceBeam(closest.x, closest.y, angle, color, depth + 1, beams, bouncedOffBumper);
-        const nx = -Math.sin(op.angle);
-        const ny = Math.cos(op.angle);
-        const dot = dx * nx + dy * ny;
-        const rx = dx - 2 * dot * nx;
-        const ry = dy - 2 * dot * ny;
-        traceBeam(closest.x, closest.y, Math.atan2(ry, rx), color, depth + 1, beams, bouncedOffBumper);
+        traceBeam(closest.x, closest.y, angle + Math.PI / 2, color, depth + 1, beams, bouncedOffBumper);
+        traceBeam(closest.x, closest.y, angle - Math.PI / 2, color, depth + 1, beams, bouncedOffBumper);
       } else if (op.type === "shifter") {
         traceBeam(closest.x, closest.y, angle, op.targetColor, depth + 1, beams, bouncedOffBumper);
       } else if (op.type === "collimator") {
@@ -471,6 +448,7 @@
         if (!node.scored) {
           node.scored = true;
           score += 100;
+          scoredNodes.add(`${currentLevelIdx}:${state.nodes.indexOf(node)}`);
           scoreDisplay.textContent = score;
         }
         playTone(520 + activeCount * 110, 0.16, "triangle", 0.09);
@@ -951,7 +929,7 @@
     ctx.font = "12px 'Segoe UI', system-ui, sans-serif";
     ctx.fillText("• Select: Click the fungal collimator", x + 14, y + 40);
     ctx.fillText("• Rotate: Press A / D, Arrow keys, or Scroll", x + 14, y + 58);
-    ctx.fillText("• Aim: Drag the cyan knob (or Right-click) at the bumper", x + 14, y + 76);
+    ctx.fillText("• Aim: Drag the cyan knob (or Right-click) to align rays", x + 14, y + 76);
     ctx.restore();
   }
 
@@ -1149,12 +1127,11 @@
     playTone(440, 0.12, "sine", 0.08);
   });
   btnRetry.addEventListener("click", () => loadLevel(currentLevelIdx));
-  btnPrev.addEventListener("click", () => loadLevel(currentLevelIdx - 1));
-  btnNext.addEventListener("click", () => loadLevel(currentLevelIdx + 1));
   btnReset.addEventListener("click", () => loadLevel(currentLevelIdx));
   btnContinue.addEventListener("click", () => {
     if (currentLevelIdx === LEVELS.length - 1) {
       score = 0;
+      scoredNodes.clear();
       scoreDisplay.textContent = "0";
       loadLevel(0);
     } else {
