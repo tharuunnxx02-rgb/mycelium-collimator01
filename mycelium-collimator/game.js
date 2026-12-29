@@ -850,12 +850,12 @@
   );
 
   window.addEventListener("keydown", (e) => {
-    if (e.key === "q" || e.key === "Q") {
+    if (e.key === "q" || e.key === "Q" || e.key === "a" || e.key === "A" || e.key === "ArrowLeft") {
       if (selectedOptic) {
         selectedOptic.angle -= Math.PI / 24;
         updateRays();
       }
-    } else if (e.key === "e" || e.key === "E") {
+    } else if (e.key === "e" || e.key === "E" || e.key === "d" || e.key === "D" || e.key === "ArrowRight") {
       if (selectedOptic) {
         selectedOptic.angle += Math.PI / 24;
         updateRays();
