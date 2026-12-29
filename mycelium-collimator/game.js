@@ -873,6 +873,34 @@
     }
   }
 
+  function drawTutorialHints(w, h) {
+    if (currentLevelIdx !== 0 || levelWon) return;
+    const x = 24;
+    const y = 22;
+    const boxW = Math.min(360, w - 48);
+    const boxH = 88;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(8, 15, 22, 0.82)";
+    ctx.strokeStyle = "rgba(62, 242, 200, 0.35)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(x, y, boxW, boxH, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#3ef2c8";
+    ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillText("TUTORIAL: COLLIMATOR CONTROLS", x + 14, y + 20);
+
+    ctx.fillStyle = "#c8e6df";
+    ctx.font = "12px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillText("• Select: Click the fungal collimator", x + 14, y + 40);
+    ctx.fillText("• Rotate: Press A / D, Arrow keys, or Scroll", x + 14, y + 58);
+    ctx.fillText("• Aim: Drag the cyan knob (or Right-click) at the bumper", x + 14, y + 76);
+    ctx.restore();
+  }
+
   function loop() {
     time++;
     const w = canvas.clientWidth;
@@ -890,6 +918,7 @@
       drawEmitters();
       drawNodes();
       drawOptics();
+      drawTutorialHints(w, h);
     }
 
     requestAnimationFrame(loop);
