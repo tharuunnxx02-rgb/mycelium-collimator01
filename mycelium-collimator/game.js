@@ -438,12 +438,18 @@
     levelWon = true;
     playTone(660, 0.14, "sine", 0.09);
     setTimeout(() => playTone(880, 0.24, "sine", 0.1), 110);
-    winSub.textContent =
-      currentLevelIdx === LEVELS.length - 1
-        ? "All subterranean chambers harmonized!"
-        : "All mycelium nodes are resonating.";
-    btnContinue.textContent =
-      currentLevelIdx === LEVELS.length - 1 ? "Replay from Start ↺" : "Next Chamber →";
+
+    const isFinal = currentLevelIdx === LEVELS.length - 1;
+    const winTitle = winBanner.querySelector("h2");
+    if (isFinal) {
+      winTitle.textContent = "FINAL VICTORY";
+      winSub.textContent = `All subterranean chambers harmonized! Final Score: ${score}`;
+      btnContinue.textContent = "Play Again ↺";
+    } else {
+      winTitle.textContent = "COLONY NOURISHED";
+      winSub.textContent = "All mycelium nodes are resonating.";
+      btnContinue.textContent = "Next Chamber →";
+    }
     winBanner.classList.remove("hidden");
   }
 
@@ -1014,6 +1020,7 @@
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
   canvas.addEventListener("pointerdown", (e) => {
+    if (!gameStarted || levelWon || gameOver) return;
     const pos = getPointerPos(e);
 
     // Check if clicking the aim handle of the currently selected optic
@@ -1083,6 +1090,11 @@
   );
 
   window.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") e.preventDefault();
+    if (!gameStarted || levelWon || gameOver) {
+      if (e.key === "r" || e.key === "R") loadLevel(currentLevelIdx);
+      return;
+    }
     if (e.key === "q" || e.key === "Q" || e.key === "a" || e.key === "A" || e.key === "ArrowLeft") {
       if (selectedOptic) {
         selectedOptic.angle -= Math.PI / 24;
@@ -1111,7 +1123,15 @@
   btnPrev.addEventListener("click", () => loadLevel(currentLevelIdx - 1));
   btnNext.addEventListener("click", () => loadLevel(currentLevelIdx + 1));
   btnReset.addEventListener("click", () => loadLevel(currentLevelIdx));
-  btnContinue.addEventListener("click", () => loadLevel(currentLevelIdx + 1));
+  btnContinue.addEventListener("click", () => {
+    if (currentLevelIdx === LEVELS.length - 1) {
+      score = 0;
+      scoreDisplay.textContent = "0";
+      loadLevel(0);
+    } else {
+      loadLevel(currentLevelIdx + 1);
+    }
+  });
   btnMute.addEventListener("click", () => {
     muted = !muted;
     btnMute.textContent = muted ? "🔇" : "🔊";
