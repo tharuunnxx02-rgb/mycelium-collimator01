@@ -274,7 +274,7 @@
     return null;
   }
 
-  function traceBeam(x, y, angle, color, depth, beams) {
+  function traceBeam(x, y, angle, color, depth, beams, bouncedOffBumper = false) {
     if (depth > 14) return;
     const dx = Math.cos(angle);
     const dy = Math.sin(angle);
@@ -340,7 +340,13 @@
 
     if (closest.hit.type === "node") {
       const node = closest.hit.obj;
-      if (node.color === color) {
+      const openAngle = node.openAngle !== undefined ? node.openAngle : Math.PI;
+      const hitAngle = Math.atan2(closest.y - node.py, closest.x - node.px);
+      let diff = Math.abs(hitAngle - openAngle);
+      if (diff > Math.PI) diff = Math.PI * 2 - diff;
+      const throughOpening = diff <= Math.PI * 0.32;
+
+      if (node.color === color && bouncedOffBumper && throughOpening) {
         node.hitThisFrame = true;
       }
       return;
@@ -356,7 +362,7 @@
       const dot = dx * nx + dy * ny;
       const rx = dx - 2 * dot * nx;
       const ry = dy - 2 * dot * ny;
-      traceBeam(closest.x, closest.y, Math.atan2(ry, rx), color, depth + 1, beams);
+      traceBeam(closest.x, closest.y, Math.atan2(ry, rx), color, depth + 1, beams, true);
       return;
     }
 
@@ -368,18 +374,18 @@
         const dot = dx * nx + dy * ny;
         const rx = dx - 2 * dot * nx;
         const ry = dy - 2 * dot * ny;
-        traceBeam(closest.x, closest.y, Math.atan2(ry, rx), color, depth + 1, beams);
+        traceBeam(closest.x, closest.y, Math.atan2(ry, rx), color, depth + 1, beams, bouncedOffBumper);
       } else if (op.type === "splitter") {
         // Passes straight through AND reflects 90 deg
-        traceBeam(closest.x, closest.y, angle, color, depth + 1, beams);
+        traceBeam(closest.x, closest.y, angle, color, depth + 1, beams, bouncedOffBumper);
         const nx = -Math.sin(op.angle);
         const ny = Math.cos(op.angle);
         const dot = dx * nx + dy * ny;
         const rx = dx - 2 * dot * nx;
         const ry = dy - 2 * dot * ny;
-        traceBeam(closest.x, closest.y, Math.atan2(ry, rx), color, depth + 1, beams);
+        traceBeam(closest.x, closest.y, Math.atan2(ry, rx), color, depth + 1, beams, bouncedOffBumper);
       } else if (op.type === "shifter") {
-        traceBeam(closest.x, closest.y, angle, op.targetColor, depth + 1, beams);
+        traceBeam(closest.x, closest.y, angle, op.targetColor, depth + 1, beams, bouncedOffBumper);
       } else if (op.type === "collimator") {
         // Fungal collimator node: narrows beam into two tight parallel rays
         const dirX = Math.cos(op.angle);
@@ -387,8 +393,8 @@
         const perpX = -dirY;
         const perpY = dirX;
         const offset = 7;
-        traceBeam(op.px + perpX * offset, op.py + perpY * offset, op.angle, color, depth + 1, beams);
-        traceBeam(op.px - perpX * offset, op.py - perpY * offset, op.angle, color, depth + 1, beams);
+        traceBeam(op.px + perpX * offset, op.py + perpY * offset, op.angle, color, depth + 1, beams, bouncedOffBumper);
+        traceBeam(op.px - perpX * offset, op.py - perpY * offset, op.angle, color, depth + 1, beams, bouncedOffBumper);
       }
     }
   }
@@ -723,11 +729,18 @@
       }
 
       ctx.fillStyle = n.active ? col.glow : "rgba(14, 24, 34, 0.9)";
-      ctx.strokeStyle = col.hex;
-      ctx.lineWidth = n.active ? 3 : 2;
       ctx.beginPath();
       ctx.arc(0, 0, n.r, 0, Math.PI * 2);
       ctx.fill();
+
+      // Draw outer shell with a visible directional opening
+      const openAngle = n.openAngle !== undefined ? n.openAngle : Math.PI;
+      const gap = Math.PI * 0.32;
+      ctx.strokeStyle = col.hex;
+      ctx.lineWidth = n.active ? 3.5 : 2.5;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(0, 0, n.r, openAngle + gap, openAngle + Math.PI * 2 - gap);
       ctx.stroke();
 
       // Inner spore core
